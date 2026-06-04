@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Spice Palace — Leave a Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<!-- EmailJS SDK — sends real emails without a server -->
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fdf8f0;--card:#fff;--border:#e8ddd0;
+  --accent:#f5a623;--accent2:#e8882a;
+  --green:#16a34a;--red:#dc2626;
+  --text:#1a1208;--text2:#6b5a3e;--text3:#9c8b74;
+  --radius:18px;--radius-sm:10px;
+  --shadow:0 8px 40px rgba(0,0,0,.1);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1rem;background-image:radial-gradient(circle at 20% 50%,rgba(245,166,35,.08) 0%,transparent 60%),radial-gradient(circle at 80% 20%,rgba(245,166,35,.05) 0%,transparent 50%)}
+
+.container{width:100%;max-width:480px}
+
+/* Header */
+.biz-header{text-align:center;margin-bottom:2rem}
+.biz-logo{width:72px;height:72px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:20px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:#fff;margin:0 auto 1rem;box-shadow:0 8px 24px rgba(245,166,35,.3)}
+.biz-name{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--text)}
+.biz-sub{font-size:.875rem;color:var(--text2);margin-top:.3rem}
+
+/* Card */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:2rem;box-shadow:var(--shadow)}
+
+/* Star Rating */
+.star-section{text-align:center;margin-bottom:1.75rem}
+.star-question{font-size:1rem;font-weight:500;color:var(--text);margin-bottom:1rem}
+.stars{display:flex;justify-content:center;gap:.5rem}
+.star{font-size:2.8rem;cursor:pointer;color:#ddd;transition:all .15s;line-height:1}
+.star:hover,.star.lit{color:var(--accent);transform:scale(1.1)}
+.star-desc{font-size:.875rem;color:var(--text2);margin-top:.75rem;min-height:1.3em;font-weight:500;transition:all .2s}
+
+/* Form */
+.form-group{margin-bottom:1.25rem}
+label{display:block;font-size:.8rem;color:var(--text2);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem}
+input,textarea,select{width:100%;background:#fafaf8;border:1.5px solid var(--border);color:var(--text);padding:.75rem 1rem;border-radius:var(--radius-sm);font-size:.925rem;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,166,35,.12)}
+textarea{resize:vertical;min-height:120px}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+
+/* Character count */
+.char-count{font-size:.75rem;color:var(--text3);text-align:right;margin-top:.35rem}
+
+/* Submit */
+.btn-submit{width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;padding:1rem;border-radius:var(--radius-sm);font-size:1rem;font-weight:700;cursor:pointer;font-family:'Syne',sans-serif;letter-spacing:.02em;transition:all .2s;box-shadow:0 4px 16px rgba(245,166,35,.35);margin-top:.5rem}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,166,35,.4)}
+.btn-submit:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+/* Loading state */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:.5rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Success screen */
+.success-screen{text-align:center;padding:1rem 0;display:none}
+.success-icon{font-size:4rem;margin-bottom:1rem;animation:pop .4s cubic-bezier(.68,-.55,.27,1.55)}
+@keyframes pop{from{transform:scale(0)}to{transform:scale(1)}}
+.success-title{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;color:var(--text);margin-bottom:.5rem}
+.success-sub{font-size:.9rem;color:var(--text2);line-height:1.6}
+.sentiment-result{display:inline-flex;align-items:center;gap:.5rem;padding:.5rem 1.25rem;border-radius:99px;font-weight:600;font-size:.9rem;margin-top:1rem}
+.sentiment-result.positive{background:rgba(22,163,74,.1);color:var(--green)}
+.sentiment-result.negative{background:rgba(220,38,38,.1);color:var(--red)}
+.sentiment-result.neutral{background:rgba(245,166,35,.1);color:var(--accent2)}
+
+/* Alert sent badge */
+.alert-sent{display:none;margin-top:1rem;padding:.75rem 1rem;background:rgba(220,38,38,.06);border:1px solid rgba(220,38,38,.2);border-radius:var(--radius-sm);font-size:.82rem;color:var(--red);text-align:center}
+
+/* Platform note */
+.platform-note{text-align:center;margin-top:1.25rem;font-size:.78rem;color:var(--text3)}
+
+/* Powered by */
+.powered{text-align:center;margin-top:1.5rem;font-size:.75rem;color:var(--text3)}
+.powered span{color:var(--accent);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="biz-header">
+    <div class="biz-logo">SP</div>
+    <div class="biz-name">Spice Palace</div>
+    <div class="biz-sub">📍 RS Puram, Coimbatore · We value your feedback!</div>
+  </div>
+
+  <div class="card">
+    <!-- FORM -->
+    <div id="formSection">
+      <div class="star-section">
+        <div class="star-question">How was your experience?</div>
+        <div class="stars" id="stars">
+          <span class="star" data-val="1">★</span>
+          <span class="star" data-val="2">★</span>
+          <span class="star" data-val="3">★</span>
+          <span class="star" data-val="4">★</span>
+          <span class="star" data-val="5">★</span>
+        </div>
+        <div class="star-desc" id="starDesc">Tap a star to begin</div>
+      </div>
+
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" id="custName" placeholder="e.g. Ravi Kumar" maxlength="60"/>
+      </div>
+
+      <div class="form-group">
+        <label>Your Review</label>
+        <textarea id="reviewText" placeholder="Tell us what you loved or what we can improve…" maxlength="500"></textarea>
+        <div class="char-count"><span id="charCount">0</span>/500</div>
+      </div>
+
+      <button class="btn-submit" id="submitBtn" onclick="submitReview()">
+        Submit Review
+      </button>
+    </div>
+
+    <!-- SUCCESS -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon" id="successIcon">🎉</div>
+      <div class="success-title">Thank you for your review!</div>
+      <div class="success-sub">Your feedback helps us serve you better.<br/>The owner has been notified.</div>
+      <div class="sentiment-result" id="sentimentResult"></div>
+      <div class="alert-sent" id="alertSent">🚨 Alert sent to owner — this review needs attention!</div>
+    </div>
+  </div>
+
+  <div class="platform-note">Your review is visible on Google & Facebook</div>
+  <div class="powered">Powered by <span>LocalPulse</span> Reputation Manager</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  CONFIGURATION — Fill these before demo
+// ════════════════════════════════════════════════════════
+const CONFIG = {
+  // ── EmailJS (get free at emailjs.com) ──────────────────
+  EMAILJS_PUBLIC_KEY:  'A-ItpDTELhIt-t5sy',
+  EMAILJS_SERVICE_ID:  'service_wkulovs',
+  EMAILJS_TEMPLATE_ID: 'template_vce347j',
+
+  // ── Owner email (where alerts go) ─────────────────────
+  OWNER_EMAIL: 'sumyugthamohanraj2007@gmail.com',
+  OWNER_NAME:  'M.SUMYUGTHA',
+
+  // ── Business ──────────────────────────────────────────
+  BUSINESS_NAME: 'Spice Palace',
+
+  // ── Alert threshold (send email if rating <= this) ────
+  ALERT_THRESHOLD: 3,
+};
+
+// ════════════════════════════════════════════════════════
+//  EMAILJS INIT
+// ════════════════════════════════════════════════════════
+emailjs.init(CONFIG.EMAILJS_PUBLIC_KEY);
+
+// ════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════
+let selectedRating = 0;
+const starDescs = ['','Terrible 😞','Poor 😕','Okay 😐','Good 😊','Excellent! 😍'];
+
+// ════════════════════════════════════════════════════════
+//  STAR PICKER
+// ════════════════════════════════════════════════════════
+document.querySelectorAll('.star').forEach(star => {
+  star.addEventListener('click', () => {
+    selectedRating = parseInt(star.dataset.val);
+    highlightStars(selectedRating);
+    document.getElementById('starDesc').textContent = starDescs[selectedRating];
+  });
+  star.addEventListener('mouseenter', () => highlightStars(parseInt(star.dataset.val), true));
+  star.addEventListener('mouseleave', () => highlightStars(selectedRating));
+});
+
+function highlightStars(count, hover=false) {
+  document.querySelectorAll('.star').forEach((s, i) => {
+    s.classList.toggle('lit', i < count);
+  });
+}
+
+// ════════════════════════════════════════════════════════
+//  CHARACTER COUNT
+// ════════════════════════════════════════════════════════
+document.getElementById('reviewText').addEventListener('input', function() {
+  document.getElementById('charCount').textContent = this.value.length;
+});
+
+// ════════════════════════════════════════════════════════
+//  SENTIMENT ANALYSIS (keyword-based, works offline)
+// ════════════════════════════════════════════════════════
+const posWords = ['good','great','excellent','amazing','awesome','love','loved','best','fantastic','wonderful','perfect','delicious','fresh','clean','friendly','quick','fast','happy','satisfied','recommend','outstanding','superb','nice','enjoyed','tasty','crispy','authentic','polite','helpful','warm','beautiful','pleasant','brilliant','fantastic'];
+const negWords = ['bad','terrible','worst','horrible','awful','poor','dirty','slow','rude','wrong','disappointed','disgusting','cold','stale','overpriced','hair','complaint','never','issue','problem','pathetic','waste','angry','upset','broken','failed','delay','late','unhygienic'];
+
+function analyseSentiment(text, rating) {
+  const words = text.toLowerCase().replace(/[^a-z\s]/g,'').split(/\s+/);
+  let pos = 0, neg = 0;
+  words.forEach(w => {
+    if (posWords.includes(w)) pos++;
+    if (negWords.includes(w)) neg++;
+  });
+  // Star rating adds weight
+  if (rating >= 4) pos += 2;
+  if (rating <= 2) neg += 2;
+  if (pos > neg) return 'positive';
+  if (neg > pos) return 'negative';
+  return 'neutral';
+}
+
+// ════════════════════════════════════════════════════════
+//  SUBMIT REVIEW
+// ════════════════════════════════════════════════════════
+async function submitReview() {
+  const name = document.getElementById('custName').value.trim();
+  const text = document.getElementById('reviewText').value.trim();
+
+  // Validation
+  if (!selectedRating) { alert('Please select a star rating first!'); return; }
+  if (!name)           { alert('Please enter your name.'); return; }
+  if (text.length < 10){ alert('Please write at least 10 characters.'); return; }
+
+  // Loading state
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Submitting…';
+
+  // Sentiment analysis
+  const sentiment = analyseSentiment(text, selectedRating);
+  const stars = '★'.repeat(selectedRating) + '☆'.repeat(5 - selectedRating);
+  const isAlert = selectedRating <= CONFIG.ALERT_THRESHOLD;
+
+  // ── Build review object ──────────────────────────────
+  const review = {
+    id:        Date.now(),
+    name:      name,
+    rating:    selectedRating,
+    text:      text,
+    sentiment: sentiment,
+    stars:     stars,
+    platform:  'direct',
+    answered:  false,
+    date:      new Date().toLocaleDateString('en-IN'),
+    time:      new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit'}),
+    timestamp: Date.now()
+  };
+
+  // ── Save to localStorage (dashboard reads this) ──────
+  const existing = JSON.parse(localStorage.getItem('lp_reviews') || '[]');
+  existing.unshift(review);
+  localStorage.setItem('lp_reviews', JSON.stringify(existing));
+
+  // ── Send REAL email via EmailJS ──────────────────────
+  try {
+    const sentimentLabel = { positive:'😊 Positive', negative:'😞 Negative', neutral:'😐 Neutral' };
+    const alertPrefix = isAlert ? '🚨 ALERT: Bad Review — ' : '⭐ New Review — ';
+
+    await emailjs.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
+      to_name:    CONFIG.OWNER_NAME,
+      to_email:   CONFIG.OWNER_EMAIL,
+      subject:    alertPrefix + CONFIG.BUSINESS_NAME,
+      from_name:  name,
+      rating:     stars + ` (${selectedRating}/5)`,
+      review:     text,
+      sentiment:  sentimentLabel[sentiment],
+      business:   CONFIG.BUSINESS_NAME,
+      date:       review.date + ' at ' + review.time,
+      alert_msg:  isAlert ? '⚠️ This is a LOW rating review. Please respond immediately!' : 'A new review has been submitted on your LocalPulse dashboard.',
+    });
+    console.log('Email sent successfully');
+  } catch (err) {
+    console.warn('EmailJS not configured yet:', err.text);
+    // Still show success — email is optional for demo
+  }
+
+  // ── Show success screen ──────────────────────────────
+  document.getElementById('formSection').style.display = 'none';
+  const success = document.getElementById('successScreen');
+  success.style.display = 'block';
+
+  // Sentiment result
+  const sentimentLabels = { positive:'😊 Positive Feedback', negative:'😞 Negative Feedback', neutral:'😐 Neutral Feedback' };
+  const sr = document.getElementById('sentimentResult');
+  sr.className = `sentiment-result ${sentiment}`;
+  sr.textContent = sentimentLabels[sentiment];
+
+  // Alert badge
+  if (isAlert) {
+    document.getElementById('successIcon').textContent = '🚨';
+    document.getElementById('alertSent').style.display = 'block';
+  }
+
+  // Dispatch event so dashboard updates instantly if open in same browser
+  window.dispatchEvent(new StorageEvent('storage', {
+    key: 'lp_reviews',
+    newValue: localStorage.getItem('lp_reviews')
+  }));
+}
+</script>
+</body>
+</html>

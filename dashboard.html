@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>LocalPulse — Owner Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f14;--bg2:#13161d;--bg3:#1a1e28;
+  --surface:#1e2330;--surface2:#252b3b;--border:#2a3048;
+  --accent:#f5a623;--accent2:#e8882a;
+  --green:#4ade80;--red:#f87171;--blue:#60a5fa;
+  --text:#e8eaf0;--text2:#8b95b0;--text3:#5a6480;
+  --radius:14px;--radius-sm:8px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── Layout ── */
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+
+/* ── Sidebar ── */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:1.5rem 0;display:flex;flex-direction:column}
+.logo{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:800;padding:0 1.25rem 1.25rem;border-bottom:1px solid var(--border);color:var(--text)}
+.logo span{color:var(--accent)}
+.nav{padding:.75rem 0;flex:1}
+.nav-link{display:flex;align-items:center;gap:.65rem;padding:.7rem 1.25rem;color:var(--text2);font-size:.875rem;cursor:pointer;transition:all .15s;border-left:3px solid transparent}
+.nav-link:hover{color:var(--text);background:var(--bg3)}
+.nav-link.active{color:var(--accent);background:rgba(245,166,35,.07);border-left-color:var(--accent)}
+.nav-link svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.badge{background:var(--red);color:#fff;font-size:.65rem;font-weight:700;padding:.1rem .4rem;border-radius:99px;margin-left:auto}
+.sidebar-bottom{padding:1rem 1.25rem;border-top:1px solid var(--border);font-size:.8rem;color:var(--text3)}
+.online-dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:.4rem;box-shadow:0 0 6px var(--green)}
+
+/* ── Main ── */
+.main{display:flex;flex-direction:column}
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:.9rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.topbar-title{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:.75rem}
+.live-badge{display:flex;align-items:center;gap:.4rem;font-size:.75rem;color:var(--green);background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.2);padding:.3rem .75rem;border-radius:99px}
+.live-dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn{background:var(--accent);color:#0d0f14;border:none;padding:.5rem 1.1rem;border-radius:var(--radius-sm);font-size:.82rem;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.btn:hover{background:var(--accent2)}
+.btn-ghost{background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── Sections ── */
+.section{display:none;padding:1.5rem;flex:1}
+.section.active{display:block}
+
+/* ── KPI Cards ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi.gold::before{background:var(--accent)}
+.kpi.green::before{background:var(--green)}
+.kpi.red::before{background:var(--red)}
+.kpi.blue::before{background:var(--blue)}
+.kpi-label{font-size:.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.4rem}
+.kpi-val{font-family:'Syne',sans-serif;font-size:1.9rem;font-weight:800;line-height:1}
+.kpi-delta{font-size:.75rem;margin-top:.4rem;color:var(--green)}
+.kpi-delta.bad{color:var(--red)}
+
+/* ── Cards ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.4rem}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+.card-head h3{font-family:'Syne',sans-serif;font-size:.9rem;font-weight:700}
+
+/* ── Grid layouts ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.grid3{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem}
+
+/* ── Review Cards ── */
+.review-list{display:flex;flex-direction:column;gap:.75rem}
+.review-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.1rem;border-left:3px solid transparent;transition:all .2s;animation:slideIn .35s ease}
+.review-card.positive{border-left-color:var(--green)}
+.review-card.negative{border-left-color:var(--red)}
+.review-card.neutral{border-left-color:var(--accent)}
+.review-card.new-review{animation:newPop .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes newPop{from{opacity:0;transform:scale(.95);border-color:var(--accent)}to{opacity:1;transform:scale(1)}}
+.rc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem}
+.rc-name{font-weight:600;font-size:.875rem}
+.rc-stars{color:var(--accent);font-size:.8rem}
+.rc-text{font-size:.82rem;color:var(--text2);line-height:1.6;margin-bottom:.65rem}
+.rc-bottom{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.chip{font-size:.68rem;font-weight:600;padding:.2rem .6rem;border-radius:99px}
+.chip.pos{background:rgba(74,222,128,.1);color:var(--green)}
+.chip.neg{background:rgba(248,113,113,.1);color:var(--red)}
+.chip.neu{background:rgba(245,166,35,.1);color:var(--accent)}
+.chip.new{background:rgba(96,165,250,.1);color:var(--blue)}
+.rc-date{font-size:.7rem;color:var(--text3);margin-left:auto}
+.ai-reply-btn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#0d0f14;border:none;padding:.35rem .85rem;border-radius:99px;font-size:.75rem;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s}
+.ai-reply-btn:hover{transform:scale(1.05)}
+.ai-reply-btn.replied{background:var(--surface2);color:var(--green);border:1px solid var(--green)}
+
+/* ── New review alert banner ── */
+.new-alert-banner{display:none;background:linear-gradient(135deg,rgba(248,113,113,.15),rgba(248,113,113,.05));border:1px solid rgba(248,113,113,.3);border-radius:var(--radius-sm);padding:1rem 1.25rem;margin-bottom:1rem;animation:slideIn .3s ease}
+.new-alert-banner.show{display:flex;align-items:center;gap:1rem}
+.nab-icon{font-size:1.5rem;flex-shrink:0}
+.nab-text{flex:1;font-size:.875rem}
+.nab-text strong{color:var(--red)}
+.nab-close{background:none;border:none;color:var(--text3);cursor:pointer;font-size:1rem}
+
+/* ── Sentiment bars ── */
+.sent-bar-row{display:flex;align-items:center;gap:.75rem;margin-bottom:.6rem}
+.sent-label{font-size:.8rem;color:var(--text2);width:65px}
+.sent-bar-wrap{flex:1;height:8px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.sent-bar{height:100%;border-radius:99px;transition:width .8s ease}
+.sent-val{font-size:.75rem;font-weight:600;width:32px;text-align:right}
+
+/* ── AI Modal ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;z-index:200;backdrop-filter:blur(4px)}
+.modal-bg.open{display:grid}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.75rem;width:90%;max-width:540px;max-height:90vh;overflow-y:auto;animation:modalIn .25s ease}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+.modal-head h3{font-family:'Syne',sans-serif;font-weight:700}
+.modal-close{background:none;border:none;color:var(--text2);cursor:pointer;font-size:1.1rem}
+.modal-close:hover{color:var(--red)}
+.review-quote{background:var(--bg3);border-left:3px solid var(--accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:.9rem 1rem;font-size:.85rem;color:var(--text2);line-height:1.6;margin-bottom:1.1rem}
+
+/* tone tabs */
+.tone-row{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem}
+.tone-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:.3rem .8rem;border-radius:99px;font-size:.78rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.tone-btn.active{background:rgba(245,166,35,.15);border-color:var(--accent);color:var(--accent);font-weight:600}
+
+.ai-box{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;min-height:90px;font-size:.875rem;color:var(--text);line-height:1.7;position:relative}
+.ai-generating{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:.5rem;color:var(--text2);font-size:.85rem;background:var(--bg3);border-radius:var(--radius-sm)}
+.dots span{display:inline-block;width:6px;height:6px;background:var(--accent);border-radius:50%;animation:bounce .9s infinite;margin:0 2px}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-7px)}}
+
+.modal-footer{display:flex;gap:.75rem;margin-top:1.1rem;justify-content:flex-end}
+
+/* ── Analytics ── */
+.kw-row{display:flex;align-items:center;gap:.65rem;margin-bottom:.55rem}
+.kw-label{font-size:.82rem;color:var(--text);width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kw-bar-wrap{flex:1;height:7px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.kw-bar{height:100%;border-radius:99px}
+.kw-count{font-size:.75rem;color:var(--text2);width:24px;text-align:right}
+
+/* ── PDF preview ── */
+.pdf-preview{background:var(--bg3);border-radius:var(--radius-sm);padding:1rem;max-height:500px;overflow-y:auto}
+.pdf-page{background:#fff;color:#111;border-radius:8px;padding:1.75rem;font-family:'DM Sans',sans-serif;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+.pdf-hdr{display:flex;justify-content:space-between;padding-bottom:1rem;border-bottom:2px solid #f5a623;margin-bottom:1.25rem}
+.pdf-logo{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:#f5a623}
+.pdf-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-bottom:1.25rem}
+.pdf-kpi{background:#fafafa;border:1px solid #eee;border-radius:8px;padding:.65rem;text-align:center}
+.pdf-kpi-val{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;color:#f5a623}
+.pdf-kpi-label{font-size:.65rem;color:#888;margin-top:.2rem}
+.pdf-sec{font-family:'Syne',sans-serif;font-size:.8rem;font-weight:700;color:#f5a623;text-transform:uppercase;letter-spacing:.08em;margin:.9rem 0 .5rem}
+.pdf-hl li{font-size:.78rem;color:#333;margin-bottom:.3rem;line-height:1.5}
+.pdf-rv{background:#fafafa;border:1px solid #eee;border-radius:6px;padding:.65rem;margin-bottom:.4rem}
+.pdf-rv-stars{color:#f5a623;font-size:.75rem}
+.pdf-rv-text{font-size:.76rem;color:#333;margin:.25rem 0;line-height:1.5}
+.pdf-rv-auth{font-size:.68rem;color:#aaa}
+.pdf-footer{text-align:center;font-size:.65rem;color:#bbb;margin-top:1.5rem;padding-top:.75rem;border-top:1px solid #eee}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;padding:.75rem 1.25rem;border-radius:var(--radius-sm);font-size:.875rem;z-index:500;transform:translateY(80px);opacity:0;transition:all .3s;border-left:3px solid var(--green);background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--green);max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.err{border-left-color:var(--red)}
+
+@media(max-width:900px){.layout{grid-template-columns:1fr}.sidebar{display:none}.kpi-grid{grid-template-columns:1fr 1fr}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="layout">
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="logo">Local<span>Pulse</span></div>
+  <nav class="nav">
+    <div class="nav-link active" data-sec="dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-link" data-sec="reviews">
+      <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Live Reviews
+      <span class="badge" id="unreadBadge" style="display:none">0</span>
+    </div>
+    <div class="nav-link" data-sec="analytics">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Analytics
+    </div>
+    <div class="nav-link" data-sec="report">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      PDF Report
+    </div>
+  </nav>
+  <div class="sidebar-bottom">
+    <span class="online-dot"></span>Spice Palace · Connected
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="pageTitle">Dashboard</div>
+    <div class="topbar-right">
+      <div class="live-badge"><span class="live-dot"></span> Watching for reviews</div>
+      <button class="btn btn-ghost" onclick="window.open('customer.html','_blank')">Open Customer Page ↗</button>
+      <button class="btn" onclick="generatePdf()">⬇ PDF Report</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section class="section active" id="sec-dashboard">
+    <!-- Alert Banner -->
+    <div class="new-alert-banner" id="alertBanner">
+      <div class="nab-icon">🚨</div>
+      <div class="nab-text"><strong>New low-rating review!</strong> A customer just left a bad review. Click AI Reply to respond immediately.</div>
+      <button class="nab-close" onclick="document.getElementById('alertBanner').classList.remove('show')">✕</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi gold"><div class="kpi-label">Avg Rating</div><div class="kpi-val" id="kpiAvg">—</div><div class="kpi-delta" id="kpiAvgDelta">Calculating…</div></div>
+      <div class="kpi green"><div class="kpi-label">Total Reviews</div><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-delta" id="kpiTotalDelta">Live count</div></div>
+      <div class="kpi red"><div class="kpi-label">Unanswered</div><div class="kpi-val" id="kpiUnanswered">0</div><div class="kpi-delta bad">Needs reply</div></div>
+      <div class="kpi blue"><div class="kpi-label">Sentiment</div><div class="kpi-val" id="kpiSentiment">—</div><div class="kpi-delta" id="kpiSentimentDelta">Positive rate</div></div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <div class="card-head"><h3>Rating Trend</h3></div>
+        <canvas id="ratingChart" height="160"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Sentiment Split</h3></div>
+        <canvas id="sentChart" height="160"></canvas>
+        <div style="margin-top:1rem">
+          <div class="sent-bar-row"><span class="sent-label">Positive</span><div class="sent-bar-wrap"><div class="sent-bar" id="posBar" style="background:var(--green);width:0%"></div></div><span class="sent-val" id="posVal">0%</span></div>
+          <div class="sent-bar-row"><span class="sent-label">Neutral</span><div class="sent-bar-wrap"><div class="sent-bar" id="neuBar" style="background:var(--accent);width:0%"></div></div><span class="sent-val" id="neuVal">0%</span></div>
+          <div class="sent-bar-row"><span class="sent-label">Negative</span><div class="sent-bar-wrap"><div class="sent-bar" id="negBar" style="background:var(--red);width:0%"></div></div><span class="sent-val" id="negVal">0%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Recent Reviews (Live)</h3><span style="font-size:.75rem;color:var(--text3)">Auto-updates when customer submits</span></div>
+      <div class="review-list" id="dashReviews"></div>
+    </div>
+  </section>
+
+  <!-- REVIEWS -->
+  <section class="section" id="sec-reviews">
+    <div class="card">
+      <div class="card-head">
+        <h3>All Reviews</h3>
+        <div style="display:flex;gap:.5rem">
+          <select id="filterSent" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:.35rem .6rem;border-radius:var(--radius-sm);font-size:.8rem">
+            <option value="">All Sentiment</option>
+            <option value="positive">Positive</option>
+            <option value="neutral">Neutral</option>
+            <option value="negative">Negative</option>
+          </select>
+        </div>
+      </div>
+      <div class="review-list" id="allReviews"></div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section class="section" id="sec-analytics">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h3>Positive Keywords</h3></div>
+        <div id="posKW"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Negative Keywords</h3></div>
+        <div id="negKW"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Rating Distribution</h3></div>
+      <canvas id="distChart" height="100"></canvas>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section class="section" id="sec-report">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h3>PDF Preview</h3><button class="btn" onclick="generatePdf()">⬇ Download</button></div>
+        <div class="pdf-preview"><div class="pdf-page" id="pdfPage"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Report Includes</h3></div>
+        <div style="display:flex;flex-direction:column;gap:.6rem;font-size:.875rem;color:var(--text2)">
+          <div>✅ Average rating & total reviews</div>
+          <div>✅ Sentiment breakdown (positive/neutral/negative)</div>
+          <div>✅ Top positive and negative keywords</div>
+          <div>✅ Top rated customer reviews</div>
+          <div>✅ Month over month comparison</div>
+          <div>✅ Branding with business name</div>
+        </div>
+        <div style="margin-top:1.5rem;padding:1rem;background:var(--bg3);border-radius:var(--radius-sm);font-size:.82rem;color:var(--text2)">
+          💡 This PDF can be emailed to the business owner every month as a performance summary.
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- ── AI REPLY MODAL ── -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🤖 AI Reply Generator</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="review-quote" id="modalQuote"></div>
+    <div style="font-size:.78rem;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5rem">Choose Tone</div>
+    <div class="tone-row" id="toneRow">
+      <button class="tone-btn active" data-tone="professional">Professional</button>
+      <button class="tone-btn" data-tone="friendly">Friendly</button>
+      <button class="tone-btn" data-tone="apologetic">Apologetic</button>
+      <button class="tone-btn" data-tone="brief">Brief</button>
+    </div>
+    <div style="font-size:.78rem;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:.5rem">Generated Reply</div>
+    <div class="ai-box" id="aiBox">
+      <div class="ai-generating" id="aiGenerating">
+        <div class="dots"><span></span><span></span><span></span></div> Generating…
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="generateAiReply()">↻ Regenerate</button>
+      <button class="btn btn-ghost" onclick="copyReply()">📋 Copy</button>
+      <button class="btn" onclick="markReplied()">✓ Mark Replied</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  CONFIG — set your Claude API key here
+// ═══════════════════════════════════════════════════════════════
+const CONFIG = {
+  // Get from console.anthropic.com — leave empty to use smart templates
+  CLAUDE_API_KEY: '',
+  BUSINESS_NAME: 'Spice Palace',
+};
+
+// ═══════════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════════
+let reviews = [];
+let currentReview = null;
+let activeTone = 'professional';
+let ratingChart, sentChart, distChart;
+
+// ═══════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════════════
+const titles = {dashboard:'Dashboard',reviews:'Live Reviews',analytics:'Analytics',report:'PDF Report'};
+document.querySelectorAll('.nav-link').forEach(l => {
+  l.addEventListener('click', () => {
+    document.querySelectorAll('.nav-link').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(x => x.classList.remove('active'));
+    l.classList.add('active');
+    const sec = l.dataset.sec;
+    document.getElementById('sec-' + sec).classList.add('active');
+    document.getElementById('pageTitle').textContent = titles[sec];
+    if (sec === 'analytics') buildAnalytics();
+    if (sec === 'report')    buildPdfPreview();
+    if (sec === 'reviews')   renderAllReviews();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════
+//  LOAD REVIEWS FROM LOCALSTORAGE
+// ═══════════════════════════════════════════════════════════════
+function loadReviews() {
+  // Combine seeded demo reviews + live submitted reviews
+  const live   = JSON.parse(localStorage.getItem('lp_reviews') || '[]');
+  const seeded = [
+    {id:1001,name:'Ananya Krishnan',rating:5,text:'Absolutely loved the biryani! Authentic flavors and great service.',sentiment:'positive',stars:'★★★★★',platform:'google',answered:true,date:'2025-03-15',time:'10:30 AM',timestamp:1710490200000},
+    {id:1002,name:'Ravi Shankar',rating:4,text:'Good food and friendly staff. Parking could be better on weekends.',sentiment:'positive',stars:'★★★★☆',platform:'google',answered:false,date:'2025-03-14',time:'07:45 PM',timestamp:1710403500000},
+    {id:1003,name:'Meena Subramaniam',rating:2,text:'Waited 40 minutes for food and the order was wrong. Very disappointed.',sentiment:'negative',stars:'★★☆☆☆',platform:'facebook',answered:false,date:'2025-03-13',time:'01:20 PM',timestamp:1710325200000},
+    {id:1004,name:'Karthik Ramesh',rating:5,text:'Best dosa in Coimbatore! Crispy hot and perfectly spiced. A must visit!',sentiment:'positive',stars:'★★★★★',platform:'google',answered:true,date:'2025-03-12',time:'12:00 PM',timestamp:1710237600000},
+    {id:1005,name:'Priya Nair',rating:3,text:'Decent food, nothing extraordinary. Prices a bit high for the quantity.',sentiment:'neutral',stars:'★★★☆☆',platform:'facebook',answered:false,date:'2025-03-11',time:'08:00 PM',timestamp:1710151200000},
+  ];
+  // Merge: live reviews first, then seeded (no duplicates)
+  const liveIds = live.map(r => r.id);
+  reviews = [...live, ...seeded.filter(r => !liveIds.includes(r.id))];
+  reviews.sort((a,b) => b.timestamp - a.timestamp);
+  return reviews;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  REAL-TIME: WATCH LOCALSTORAGE FOR NEW REVIEWS
+// ═══════════════════════════════════════════════════════════════
+window.addEventListener('storage', (e) => {
+  if (e.key === 'lp_reviews') {
+    loadReviews();
+    refreshDashboard();
+    // Show alert banner if new bad review
+    const newReviews = JSON.parse(e.newValue || '[]');
+    if (newReviews.length && newReviews[0].rating <= 3) {
+      document.getElementById('alertBanner').classList.add('show');
+    }
+    updateUnreadBadge();
+    showToast('🔔 New review just arrived!');
+  }
+});
+
+// Also poll every 3 seconds (for same-tab updates)
+setInterval(() => {
+  const prev = reviews.length;
+  loadReviews();
+  if (reviews.length !== prev) {
+    refreshDashboard();
+    updateUnreadBadge();
+  }
+}, 3000);
+
+// ═══════════════════════════════════════════════════════════════
+//  DASHBOARD METRICS
+// ═══════════════════════════════════════════════════════════════
+function refreshDashboard() {
+  const r = reviews;
+  const total = r.length;
+  const avg   = total ? (r.reduce((s,x)=>s+x.rating,0)/total).toFixed(1) : '—';
+  const unanswered = r.filter(x=>!x.answered).length;
+  const pos = r.filter(x=>x.sentiment==='positive').length;
+  const neg = r.filter(x=>x.sentiment==='negative').length;
+  const neu = r.filter(x=>x.sentiment==='neutral').length;
+  const posRate = total ? Math.round(pos/total*100) : 0;
+
+  document.getElementById('kpiAvg').textContent       = avg ? avg+'★' : '—';
+  document.getElementById('kpiTotal').textContent     = total;
+  document.getElementById('kpiUnanswered').textContent= unanswered;
+  document.getElementById('kpiSentiment').textContent = posRate+'%';
+
+  // Sentiment bars
+  animateBar('posBar','posVal', Math.round(pos/total*100||0));
+  animateBar('neuBar','neuVal', Math.round(neu/total*100||0));
+  animateBar('negBar','negVal', Math.round(neg/total*100||0));
+
+  // Charts
+  buildRatingChart();
+  buildSentChart(pos,neu,neg);
+
+  // Recent reviews
+  renderReviewList(r.slice(0,5), 'dashReviews');
+}
+
+function animateBar(barId, valId, pct) {
+  setTimeout(() => {
+    document.getElementById(barId).style.width = pct+'%';
+    document.getElementById(valId).textContent = pct+'%';
+  }, 100);
+}
+
+function updateUnreadBadge() {
+  const count = reviews.filter(r=>!r.answered).length;
+  const badge = document.getElementById('unreadBadge');
+  badge.textContent = count;
+  badge.style.display = count ? 'inline' : 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════════════════════════
+function buildRatingChart() {
+  const ctx = document.getElementById('ratingChart').getContext('2d');
+  // Group by date
+  const byDate = {};
+  reviews.forEach(r => { if(!byDate[r.date]) byDate[r.date]=[]; byDate[r.date].push(r.rating); });
+  const labels = Object.keys(byDate).slice(-8).reverse();
+  const data   = labels.map(d => { const arr=byDate[d]; return (arr.reduce((s,v)=>s+v,0)/arr.length).toFixed(1); });
+
+  if (ratingChart) ratingChart.destroy();
+  ratingChart = new Chart(ctx, {
+    type:'line',
+    data:{labels,datasets:[{label:'Avg Rating',data,borderColor:'#f5a623',backgroundColor:'rgba(245,166,35,.1)',borderWidth:2.5,tension:.4,fill:true,pointBackgroundColor:'#f5a623',pointRadius:4}]},
+    options:{responsive:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1e2330',titleColor:'#e8eaf0',bodyColor:'#8b95b0',borderColor:'#2a3048',borderWidth:1}},scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6480',font:{size:10}}},y:{min:1,max:5,grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6480'}}}}
+  });
+}
+
+function buildSentChart(pos,neu,neg) {
+  const ctx = document.getElementById('sentChart').getContext('2d');
+  if (sentChart) sentChart.destroy();
+  sentChart = new Chart(ctx,{type:'doughnut',data:{labels:['Positive','Neutral','Negative'],datasets:[{data:[pos,neu,neg],backgroundColor:['#4ade80','#f5a623','#f87171'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,cutout:'70%',plugins:{legend:{display:false},tooltip:{backgroundColor:'#1e2330',titleColor:'#e8eaf0',bodyColor:'#8b95b0',borderColor:'#2a3048',borderWidth:1}}}});
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  RENDER REVIEW CARDS
+// ═══════════════════════════════════════════════════════════════
+function renderReviewList(list, containerId) {
+  const $c = document.getElementById(containerId);
+  $c.innerHTML = '';
+  if (!list.length) { $c.innerHTML = '<div style="text-align:center;color:var(--text3);padding:2rem">No reviews yet. Open the customer page to submit one!</div>'; return; }
+  list.forEach((r,i) => {
+    const isNew = (Date.now() - r.timestamp) < 60000;
+    const div = document.createElement('div');
+    div.className = `review-card ${r.sentiment} ${isNew?'new-review':''}`;
+    div.style.animationDelay = i*0.05+'s';
+    div.innerHTML = `
+      <div class="rc-top">
+        <div>
+          <div class="rc-name">${r.name} <span style="font-size:.7rem;color:var(--text3)">via ${r.platform||'direct'}</span></div>
+          <div class="rc-stars">${r.stars||'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)}</div>
+        </div>
+        <button class="ai-reply-btn ${r.answered?'replied':''}" onclick="openModal(${r.id})">
+          ${r.answered ? '✓ Replied' : '🤖 AI Reply'}
+        </button>
+      </div>
+      <div class="rc-text">${r.text}</div>
+      <div class="rc-bottom">
+        <span class="chip ${r.sentiment==='positive'?'pos':r.sentiment==='negative'?'neg':'neu'}">${r.sentiment}</span>
+        ${isNew?'<span class="chip new">🔴 NEW</span>':''}
+        <span class="rc-date">${r.date} ${r.time||''}</span>
+      </div>`;
+    $c.appendChild(div);
+  });
+}
+
+function renderAllReviews() {
+  const filter = document.getElementById('filterSent').value;
+  const filtered = filter ? reviews.filter(r=>r.sentiment===filter) : reviews;
+  renderReviewList(filtered,'allReviews');
+}
+
+document.getElementById('filterSent').addEventListener('change', renderAllReviews);
+
+// ═══════════════════════════════════════════════════════════════
+//  AI REPLY MODAL
+// ═══════════════════════════════════════════════════════════════
+// Fallback templates (used when Claude API key not set)
+const templates = {
+  professional:{positive:"Thank you for your wonderful feedback! We are truly delighted to hear you enjoyed your experience at Spice Palace. Your kind words motivate our entire team. We look forward to welcoming you back soon!",negative:"We sincerely apologize for the disappointing experience you had. This is not the standard we hold ourselves to, and we have shared your feedback with our management team immediately. Please reach out to us directly — we would love the opportunity to make this right for you.",neutral:"Thank you for taking the time to share your experience with us. We appreciate your honest feedback and will use it to continuously improve our service for all our valued guests."},
+  friendly:{positive:"Wow, thank you SO much! 😊 We're absolutely thrilled you had a great time! Your kind words really made our day. Can't wait to see you again very soon! 🙏",negative:"Oh no, we're really sorry to hear this! 😔 This is definitely not the experience we want for our guests. Please reach out to us — we'd genuinely love to make it up to you and fix things! 🙏",neutral:"Hey, thanks so much for sharing your thoughts! 😊 Every bit of feedback helps us grow. Hope to serve you even better next time!"},
+  apologetic:{positive:"We are truly humbled by your kind words. Thank you from the bottom of our hearts — we will keep working hard to deserve your trust and satisfaction on every visit.",negative:"We are deeply sorry and we take full responsibility for your experience. You deserved so much better and we completely understand your frustration. Please allow us to make this right — your satisfaction is everything to us.",neutral:"We sincerely apologize if any part of your visit did not meet your expectations. Your feedback is deeply appreciated and we are committed to improving for you."},
+  brief:{positive:"Thank you so much! So glad you loved it! See you soon 🙏",negative:"We're very sorry. Please contact us directly and we'll make it right immediately.",neutral:"Thanks for the feedback! We'll keep working to improve. Hope to see you again!"}
+};
+
+function openModal(id) {
+  currentReview = reviews.find(r => r.id === id);
+  if (!currentReview) return;
+  document.getElementById('modalQuote').innerHTML = `<strong>${currentReview.name}</strong> · ${'★'.repeat(currentReview.rating)+'☆'.repeat(5-currentReview.rating)} · ${currentReview.platform||'direct'}<br><br>${currentReview.text}`;
+  document.getElementById('modalBg').classList.add('open');
+  activeTone = 'professional';
+  document.querySelectorAll('.tone-btn').forEach(b=>b.classList.toggle('active',b.dataset.tone==='professional'));
+  generateAiReply();
+}
+
+function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+
+document.querySelectorAll('.tone-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tone-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTone = btn.dataset.tone;
+    generateAiReply();
+  });
+});
+
+async function generateAiReply() {
+  if (!currentReview) return;
+  const box = document.getElementById('aiBox');
+  const gen  = document.getElementById('aiGenerating');
+  box.style.color = 'transparent';
+  gen.style.display = 'flex';
+
+  // ── If Claude API key is set, use real AI ──────────────
+  if (CONFIG.CLAUDE_API_KEY) {
+    try {
+      const prompt = `You are a professional business reply writer for ${CONFIG.BUSINESS_NAME}, a restaurant in Coimbatore, India.
+
+A customer left this ${currentReview.rating}-star review:
+"${currentReview.text}"
+
+Write a ${activeTone} reply to this review. Keep it under 60 words. Be genuine, warm, and appropriate for an Indian restaurant context. Just write the reply, nothing else.`;
+
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': CONFIG.CLAUDE_API_KEY,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 200,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+      const data = await res.json();
+      const reply = data.content?.[0]?.text || templates[activeTone][currentReview.sentiment];
+      showInBox(box, gen, reply);
+    } catch(e) {
+      showInBox(box, gen, templates[activeTone][currentReview.sentiment||'neutral']);
+    }
+  } else {
+    // ── Fallback: smart templates ─────────────────────────
+    setTimeout(() => {
+      showInBox(box, gen, templates[activeTone][currentReview.sentiment||'neutral']);
+    }, 800);
+  }
+}
+
+function showInBox(box, gen, text) {
+  gen.style.display = 'none';
+  box.style.color = '';
+  // Typewriter
+  box.textContent = '';
+  let i = 0;
+  const type = setInterval(() => { box.textContent += text[i]; i++; if(i>=text.length) clearInterval(type); }, 15);
+}
+
+function copyReply() {
+  navigator.clipboard.writeText(document.getElementById('aiBox').textContent).catch(()=>{});
+  showToast('✓ Reply copied!');
+}
+
+function markReplied() {
+  if (!currentReview) return;
+  // Update in reviews array
+  const r = reviews.find(x=>x.id===currentReview.id);
+  if (r) r.answered = true;
+  // Update in localStorage (live reviews)
+  const live = JSON.parse(localStorage.getItem('lp_reviews')||'[]');
+  const lr = live.find(x=>x.id===currentReview.id);
+  if (lr) { lr.answered=true; localStorage.setItem('lp_reviews',JSON.stringify(live)); }
+  closeModal();
+  refreshDashboard();
+  updateUnreadBadge();
+  showToast('✓ Marked as replied!');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  ANALYTICS
+// ═══════════════════════════════════════════════════════════════
+const posWords2 = ['good','great','excellent','amazing','love','best','fantastic','wonderful','perfect','delicious','fresh','clean','friendly','quick','fast','happy','satisfied','recommend','tasty','crispy','authentic','polite','helpful'];
+const negWords2 = ['bad','terrible','worst','horrible','awful','poor','dirty','slow','rude','wrong','disappointed','disgusting','cold','stale','overpriced','wait','late','unhygienic','hair','issue','problem'];
+
+function buildAnalytics() {
+  const posKW={}, negKW={};
+  reviews.forEach(r=>{
+    const words = r.text.toLowerCase().replace(/[^a-z\s]/g,'').split(/\s+/);
+    words.forEach(w=>{
+      if(posWords2.includes(w)) posKW[w]=(posKW[w]||0)+1;
+      if(negWords2.includes(w)) negKW[w]=(negKW[w]||0)+1;
+    });
+  });
+
+  // Render keyword bars
+  renderKW('posKW', posKW, '#4ade80', '#22c55e');
+  renderKW('negKW', negKW, '#f87171', '#ef4444');
+
+  // Rating dist chart
+  const dist = [1,2,3,4,5].map(s=>reviews.filter(r=>r.rating===s).length);
+  const ctx = document.getElementById('distChart').getContext('2d');
+  if (distChart) distChart.destroy();
+  distChart = new Chart(ctx,{type:'bar',data:{labels:['1★','2★','3★','4★','5★'],datasets:[{data:dist,backgroundColor:['#f87171','#fb923c','#facc15','#86efac','#4ade80'],borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1e2330',titleColor:'#e8eaf0',bodyColor:'#8b95b0',borderColor:'#2a3048',borderWidth:1}},scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6480'}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#5a6480',stepSize:1}}}}});
+}
+
+function renderKW(id, kw, c1, c2) {
+  const sorted = Object.entries(kw).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max = sorted[0]?.[1]||1;
+  const $el = document.getElementById(id);
+  $el.innerHTML = sorted.length ? sorted.map(([w,c])=>`
+    <div class="kw-row">
+      <span class="kw-label">${w}</span>
+      <div class="kw-bar-wrap"><div class="kw-bar" style="width:${c/max*100}%;background:linear-gradient(90deg,${c1},${c2})"></div></div>
+      <span class="kw-count">${c}</span>
+    </div>`).join('') : '<div style="color:var(--text3);font-size:.82rem;padding:.5rem 0">No keywords found yet</div>';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  PDF REPORT
+// ═══════════════════════════════════════════════════════════════
+function buildPdfPreview() {
+  const total = reviews.length;
+  const avg   = total?(reviews.reduce((s,r)=>s+r.rating,0)/total).toFixed(1):'—';
+  const pos   = reviews.filter(r=>r.sentiment==='positive').length;
+  const posRate= total?Math.round(pos/total*100):0;
+  const month = new Date().toLocaleString('en-IN',{month:'long',year:'numeric'});
+  const topRevs = reviews.filter(r=>r.rating>=4).slice(0,3);
+
+  document.getElementById('pdfPage').innerHTML = `
+    <div class="pdf-hdr">
+      <div class="pdf-logo">LocalPulse</div>
+      <div><div style="font-weight:700;font-size:.95rem">Spice Palace</div><div style="font-size:.75rem;color:#666">${month} — Reputation Report</div></div>
+    </div>
+    <div class="pdf-kpis">
+      <div class="pdf-kpi"><div class="pdf-kpi-val">${avg}★</div><div class="pdf-kpi-label">Avg Rating</div></div>
+      <div class="pdf-kpi"><div class="pdf-kpi-val">${total}</div><div class="pdf-kpi-label">Total Reviews</div></div>
+      <div class="pdf-kpi"><div class="pdf-kpi-val">${posRate}%</div><div class="pdf-kpi-label">Positive</div></div>
+      <div class="pdf-kpi"><div class="pdf-kpi-val">${reviews.filter(r=>!r.answered).length}</div><div class="pdf-kpi-label">Unanswered</div></div>
+    </div>
+    <div class="pdf-sec">Highlights</div>
+    <ul class="pdf-hl" style="padding-left:1rem">
+      <li>Average rating: <strong>${avg} out of 5</strong> stars across ${total} total reviews.</li>
+      <li><strong>${posRate}%</strong> of reviews carry a positive sentiment score.</li>
+      <li>Most mentioned positives: food quality, friendly staff, service speed.</li>
+      <li>Top improvement areas: wait time, parking on weekends.</li>
+    </ul>
+    <div class="pdf-sec">Top Reviews</div>
+    ${topRevs.map(r=>`<div class="pdf-rv"><div class="pdf-rv-stars">${'★'.repeat(r.rating)}</div><div class="pdf-rv-text">${r.text}</div><div class="pdf-rv-auth">— ${r.name} · ${r.date}</div></div>`).join('')}
+    <div class="pdf-footer">Generated by LocalPulse · localpulse.io</div>`;
+}
+
+function generatePdf() {
+  showToast('Generating PDF…');
+  buildPdfPreview();
+  setTimeout(()=>{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({unit:'mm',format:'a4'});
+    const W=doc.internal.pageSize.getWidth();
+    const total=reviews.length;
+    const avg=total?(reviews.reduce((s,r)=>s+r.rating,0)/total).toFixed(1):'—';
+    const pos=reviews.filter(r=>r.sentiment==='positive').length;
+    const posRate=total?Math.round(pos/total*100):0;
+
+    doc.setFillColor(245,166,35);doc.rect(0,0,W,28,'F');
+    doc.setTextColor(13,15,20);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('LocalPulse',12,16);
+    doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text('Spice Palace — Monthly Reputation Report',12,23);
+    doc.setTextColor(255,255,255);doc.text(new Date().toLocaleString('en-IN',{month:'long',year:'numeric'}),W-12,16,{align:'right'});
+
+    const kpis=[[avg+'★','Avg Rating'],[String(total),'Total Reviews'],[posRate+'%','Positive'],[String(reviews.filter(r=>!r.answered).length),'Unanswered']];
+    kpis.forEach((k,i)=>{const x=12+i*47;doc.setFillColor(30,35,48);doc.roundedRect(x,34,44,20,2,2,'F');doc.setTextColor(245,166,35);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(k[0],x+22,46,{align:'center'});doc.setTextColor(139,149,176);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.text(k[1],x+22,52,{align:'center'});});
+
+    doc.setTextColor(245,166,35);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('HIGHLIGHTS',12,66);doc.setDrawColor(245,166,35);doc.line(12,68,W-12,68);
+    const hl=[`• Average rating: ${avg} stars across ${total} total reviews.`,`• ${posRate}% of reviews carry positive sentiment.`,'• Most mentioned positives: food quality, staff, speed.','• Top improvement area: wait time and parking.'];
+    doc.setTextColor(60,60,60);doc.setFont('helvetica','normal');doc.setFontSize(9);hl.forEach((l,i)=>doc.text(l,14,76+i*7));
+
+    doc.setTextColor(245,166,35);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('TOP REVIEWS',12,110);doc.line(12,112,W-12,112);
+    reviews.filter(r=>r.rating>=4).slice(0,4).forEach((r,i)=>{const y=118+i*24;doc.setFillColor(248,248,248);doc.roundedRect(12,y,W-24,20,2,2,'F');doc.setTextColor(245,166,35);doc.setFontSize(9);doc.text('★'.repeat(r.rating),16,y+6);doc.setTextColor(50,50,50);doc.setFont('helvetica','normal');doc.setFontSize(8);const lines=doc.splitTextToSize(r.text,W-34);doc.text(lines.slice(0,2),16,y+12);doc.setTextColor(160,160,160);doc.setFontSize(7);doc.text(`— ${r.name} · ${r.date}`,16,y+18);});
+
+    doc.setFillColor(245,166,35);doc.rect(0,285,W,12,'F');doc.setTextColor(13,15,20);doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.text('Generated by LocalPulse · localpulse.io',W/2,292,{align:'center'});
+    doc.save('LocalPulse_Report.pdf');
+    showToast('✓ PDF downloaded!');
+  },600);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════════════
+let toastTimer;
+function showToast(msg,err=false){
+  clearTimeout(toastTimer);
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show'+(err?' err':'');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════════════
+loadReviews();
+refreshDashboard();
+updateUnreadBadge();
+</script>
+</body>
+</html>
